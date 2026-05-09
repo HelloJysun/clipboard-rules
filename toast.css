@@ -1,0 +1,150 @@
+/* Clipboard Rules - 紧凑型锚点 toast */
+
+.cbr-toast {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  background: #1f2328 !important;
+  color: #f6f8fa !important;
+  border-radius: 8px !important;
+  padding: 8px 10px !important;
+  min-width: 180px !important;
+  max-width: 320px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28),
+              0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Helvetica Neue", Arial, sans-serif !important;
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-sizing: border-box !important;
+  pointer-events: auto !important;
+}
+.cbr-toast.cbr-toast-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* 顶部一行: 规则名 (左) + 关闭 (右) */
+.cbr-toast-row1 {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 4px !important;
+}
+.cbr-toast-rule {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #7ee787 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+.cbr-toast-close {
+  background: transparent !important;
+  border: none !important;
+  color: #8b949e !important;
+  cursor: pointer !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  padding: 0 4px !important;
+  flex-shrink: 0 !important;
+}
+.cbr-toast-close:hover { color: #f6f8fa !important; }
+
+/* 中间: 匹配文本 (突出, 因为这是用户最关心的部分) */
+.cbr-toast-matched {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11.5px !important;
+  color: #f6f8fa !important;
+  background: rgba(110, 118, 129, 0.25) !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  display: inline-block !important;
+  max-width: 100% !important;
+  word-break: break-all !important;
+  margin-bottom: 6px !important;
+}
+
+/* URL 预览: 默认隐藏, hover 时展开 */
+.cbr-toast-url {
+  display: none !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 10.5px !important;
+  color: #8b949e !important;
+  word-break: break-all !important;
+  margin-bottom: 6px !important;
+  padding: 4px 6px !important;
+  background: rgba(110, 118, 129, 0.12) !important;
+  border-radius: 4px !important;
+  max-height: 50px !important;
+  overflow: hidden !important;
+}
+.cbr-toast:hover .cbr-toast-url {
+  display: block !important;
+}
+
+/* 操作按钮行 */
+.cbr-toast-actions {
+  display: flex !important;
+  gap: 6px !important;
+}
+.cbr-toast-btn {
+  flex: 1 !important;
+  padding: 4px 10px !important;
+  border-radius: 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  border: none !important;
+  font-family: inherit !important;
+  white-space: nowrap !important;
+}
+.cbr-toast-btn-primary {
+  background: #238636 !important;
+  color: #ffffff !important;
+}
+.cbr-toast-btn-primary:hover { background: #2ea043 !important; }
+.cbr-toast-btn-secondary {
+  background: rgba(110, 118, 129, 0.25) !important;
+  color: #c9d1d9 !important;
+  flex: 0 0 auto !important;
+  padding: 4px 8px !important;
+}
+.cbr-toast-btn-secondary:hover { background: rgba(110, 118, 129, 0.4) !important; }
+
+/* 倒计时进度条 */
+.cbr-toast-progress {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  background: rgba(110, 118, 129, 0.2) !important;
+  border-radius: 0 0 8px 8px !important;
+  overflow: hidden !important;
+}
+.cbr-toast-progress-bar {
+  height: 100% !important;
+  background: #7ee787 !important;
+  width: 100% !important;
+  transform-origin: left center !important;
+  animation: cbr-toast-countdown var(--cbr-duration, 8000ms) linear forwards !important;
+}
+.cbr-toast:hover .cbr-toast-progress-bar {
+  animation-play-state: paused !important;
+}
+
+@keyframes cbr-toast-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* 朝向不同方向时的 transform-origin (动画感觉更自然) */
+.cbr-toast-anchor-bottom { transform-origin: top left; }
+.cbr-toast-anchor-top { transform-origin: bottom left; }
+.cbr-toast-anchor-right { transform-origin: top right; }

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Clipboard Rules - 设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Clipboard Rules</h1>
+      <div class="global-toggle">
+        <span id="global-status">已启用</span>
+        <label class="switch">
+          <input type="checkbox" id="global-enabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+    <p class="header-desc">
+      复制内容触发规则匹配 → 弹出确认提示，一键打开对应 URL。规则数据保存在浏览器中（chrome.storage.sync），跨设备同步。
+    </p>
+  </header>
+
+  <main>
+    <!-- 测试输入 -->
+    <section class="card">
+      <h2>测试匹配</h2>
+      <p class="hint">在这里输入剪贴板内容，看看哪些规则会命中。</p>
+      <div class="row">
+        <input type="text" id="test-input" placeholder="例如: bugfix-payment-123" />
+        <input type="text" id="test-host" placeholder="hostname (例如 github.com)" />
+      </div>
+      <div class="row">
+        <input type="text" id="test-btn-aria" placeholder="按钮 aria-label / tooltip 文本 (可选, 测试按钮过滤规则用)" />
+      </div>
+      <div id="test-result" class="test-result"></div>
+    </section>
+
+    <!-- 规则列表 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>规则列表</h2>
+        <div class="actions">
+          <button id="btn-add" class="btn btn-primary">+ 新建规则</button>
+          <button id="btn-presets" class="btn">从模板添加</button>
+          <button id="btn-export" class="btn">导出</button>
+          <button id="btn-import" class="btn">导入</button>
+          <input type="file" id="import-file" accept="application/json" hidden />
+        </div>
+      </div>
+
+      <div id="rules-list" class="rules-list"></div>
+      <div id="rules-empty" class="empty hidden">还没有规则。点击 <b>+ 新建规则</b> 或 <b>从模板添加</b> 开始。</div>
+    </section>
+
+    <!-- 文档区 -->
+    <section class="card">
+      <h2>语法说明</h2>
+      <ul class="doc">
+        <li><b>正则</b>：标准 JavaScript RegExp 语法，例如 <code>^(bugfix|feature)-(.+)$</code>。</li>
+        <li><b>URL 模板占位符</b>：<code>{$0}</code> 整段匹配文本，<code>{$1}</code>...<code>{$9}</code> 第 N 个 capture group。</li>
+        <li><b>作用域</b>：用逗号分隔多个 hostname。留空 = 全站生效。<code>github.com</code> 也会匹配 <code>www.github.com</code> 等子域名。</li>
+        <li><b>排除域名</b>：黑名单，优先级高于作用域。</li>
+        <li><b>按钮 CSS selector</b>：限定只有匹配此 selector 的按钮触发的复制才命中（按钮自身或祖先匹配都算）。例如 <code>button[data-component="IconButton"]</code>。</li>
+        <li><b>按钮 aria-label 正则</b>：限定按钮的 <code>aria-label</code> / <code>title</code> / 关联 tooltip 文本必须匹配该正则（不区分大小写）。例如 <code>Copy.*branch.*name</code>。</li>
+        <li><b>自动打开</b>：开启后跳过 toast 直接开新 tab（适合 配合按钮特征过滤后非常确信的规则）。</li>
+        <li><b>触发覆盖</b>：本插件拦截 <code>navigator.clipboard.writeText()</code>、<code>document.execCommand('copy')</code>、<code>copy</code> 事件、<code>&lt;clipboard-copy&gt;</code> 元素事件，覆盖现代和老式两种复制按钮。</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- 规则编辑弹窗 -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="modal-title">编辑规则</h2>
+      <div class="form-row">
+        <label>规则名称</label>
+        <input type="text" id="f-name" placeholder="例如: MoeGo grey 环境" />
+      </div>
+      <div class="form-row form-row-inline">
+        <div style="flex:1">
+          <label>正则表达式</label>
+          <input type="text" id="f-pattern" placeholder="^(bugfix|feature)-(.+)$" />
+        </div>
+        <div style="width:90px">
+          <label>flags</label>
+          <input type="text" id="f-flags" placeholder="i" />
+        </div>
+      </div>
+      <div class="form-row">
+        <label>URL 模板</label>
+        <input type="text" id="f-url" placeholder="https://{$2}-grey-go.t2.moego.dev" />
+      </div>
+      <div class="form-row form-row-inline">
+        <div style="flex:1">
+          <label>作用域 (hostname, 逗号分隔; 空=全站)</label>
+          <input type="text" id="f-domains" placeholder="github.com" />
+        </div>
+        <div style="flex:1">
+          <label>排除域名 (黑名单)</label>
+          <input type="text" id="f-exclude" placeholder="" />
+        </div>
+      </div>
+      <details class="advanced-section">
+        <summary>高级：按钮特征匹配（可选）</summary>
+        <p class="hint" style="margin-top:8px">
+          有些复制按钮没有可复制的文本可见，但点击后会写剪贴板（例如 GitHub 新版分支复制按钮）。
+          这里可以限定"只有满足条件的按钮触发的复制才命中本规则"。两项可同时填，都不填 = 不约束。
+        </p>
+        <div class="form-row">
+          <label>按钮 CSS selector</label>
+          <input type="text" id="f-btn-selector" placeholder='button[data-component="IconButton"]' />
+        </div>
+        <div class="form-row">
+          <label>按钮 aria-label / tooltip 正则（不区分大小写）</label>
+          <input type="text" id="f-btn-aria" placeholder="Copy.*branch.*name" />
+        </div>
+      </details>
+
+      <div class="form-row form-row-checkbox">
+        <label>
+          <input type="checkbox" id="f-auto-open" />
+          自动打开（跳过 toast 提示）
+        </label>
+      </div>
+      <div id="modal-error" class="form-error hidden"></div>
+      <div class="modal-actions">
+        <button id="modal-cancel" class="btn">取消</button>
+        <button id="modal-save" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 预设模板弹窗 -->
+  <div id="preset-modal" class="modal hidden">
+    <div class="modal-box">
+      <h2>从模板添加</h2>
+      <p class="hint">选择一个预设规则添加到你的规则列表（之后还可以自由编辑）。</p>
+      <div id="preset-list" class="preset-list"></div>
+      <div class="modal-actions">
+        <button id="preset-close" class="btn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="rules-engine.js"></script>
+  <script src="defaults.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
